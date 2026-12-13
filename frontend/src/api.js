@@ -1,6 +1,16 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
+const API_BASE_URL = (
+  configuredApiBaseUrl ||
+  (import.meta.env.DEV ? "http://localhost:5000/api" : "")
+).replace(/\/+$/, "");
 
 export async function apiRequest(path, { method = "GET", token, body } = {}) {
+  if (!API_BASE_URL) {
+    const error = new Error("The backend URL is not configured. Set VITE_API_BASE_URL.");
+    error.status = 0;
+    throw error;
+  }
+
   let response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
