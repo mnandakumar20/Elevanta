@@ -14,7 +14,19 @@ dotenv.config();
 const app = express();
 const port = process.env.PORT || 5000;
 
-app.use(cors({ origin: "http://localhost:5173" }));
+const allowedOrigins = new Set([
+  "http://localhost:5173",
+  "https://elevanta20.netlify.app",
+]);
+if (process.env.FRONTEND_URL) {
+  const frontendUrl = new URL(process.env.FRONTEND_URL);
+  if (frontendUrl.protocol !== "http:" && frontendUrl.protocol !== "https:") {
+    throw new Error("FRONTEND_URL must use HTTP or HTTPS.");
+  }
+  allowedOrigins.add(frontendUrl.origin);
+}
+
+app.use(cors({ origin: [...allowedOrigins] }));
 app.use(express.json());
 app.use("/api/auth", authRoutes);
 app.use("/api/jobs", jobRoutes);
