@@ -1,0 +1,4 @@
+
+# Private local files
+.mongo-data/
+/api keys.txt
