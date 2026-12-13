@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import Application from "../models/Application.js";
 import Job from "../models/Job.js";
 
 const JOB_TYPES = ["full-time", "part-time", "internship", "contract"];
@@ -350,6 +351,30 @@ export async function getCompanyJobs(req, res) {
         limit,
         total,
         totalPages: Math.ceil(total / limit),
+      },
+    });
+  } catch (error) {
+    return sendDatabaseError(res, error);
+  }
+}
+
+export async function getCompanyDashboardStats(req, res) {
+  try {
+    const jobs = await Job.find({ company: req.user.id }).select("_id").lean();
+    const applicationFilter = { job: { $in: jobs.map((job) => job._id) } };
+    const [applicants, submittedApplications, shortlistedApplications] = await Promise.all([
+      Application.distinct("student", applicationFilter),
+      Application.countDocuments({ ...applicationFilter, status: "applied" }),
+      Application.countDocuments({ ...applicationFilter, status: "shortlisted" }),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      statistics: {
+        jobsPosted: jobs.length,
+        totalApplicants: applicants.length,
+        submittedApplications,
+        shortlistedApplications,
       },
     });
   } catch (error) {

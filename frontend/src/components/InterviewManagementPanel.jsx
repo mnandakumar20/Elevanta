@@ -57,7 +57,7 @@ function findActiveInterview(interviews, applicationId) {
   );
 }
 
-function InterviewManagementPanel({ refreshSignal = 0 }) {
+function InterviewManagementPanel({ refreshSignal = 0, onApplicationsChange }) {
   const session = getCompanySession();
   const token = session.token;
   const [jobs, setJobs] = useState([]);
@@ -271,6 +271,7 @@ function InterviewManagementPanel({ refreshSignal = 0 }) {
             : application,
         ),
       );
+      if (!editingInterview) onApplicationsChange?.();
       setNotice({
         type: "success",
         text: editingInterview ? "Interview updated." : "Interview scheduled.",
@@ -297,6 +298,7 @@ function InterviewManagementPanel({ refreshSignal = 0 }) {
         body: { status },
       });
       setRefreshKey((key) => key + 1);
+      onApplicationsChange?.();
       setNotice({ type: "success", text: "Application status updated." });
     } catch (error) {
       setNotice({ type: "error", text: error.message });

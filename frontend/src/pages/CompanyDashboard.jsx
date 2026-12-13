@@ -28,8 +28,12 @@ function CompanyDashboard() {
   const [form, setForm] = useState(() => createEmptyJob(defaultCompanyName));
   const [editingId, setEditingId] = useState(null);
   const [message, setMessage] = useState(null);
+  const [statistics, setStatistics] = useState(null);
+  const [isLoadingStatistics, setIsLoadingStatistics] = useState(true);
+  const [statisticsError, setStatisticsError] = useState("");
   const [isSavingJob, setIsSavingJob] = useState(false);
   const [liveJobsRefreshSignal, setLiveJobsRefreshSignal] = useState(0);
+  const [statisticsRefreshSignal, setStatisticsRefreshSignal] = useState(0);
 
   const visibleJobs = jobs.filter((job) => isJobOwnedByCompany(job, companySession));
   const legacyUnownedCount = jobs.filter((job) => !job.companyId && !job.companyEmail).length;
@@ -75,6 +79,52 @@ function CompanyDashboard() {
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [isMobileNavOpen]);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadCompanyStatistics() {
+      if (!companySession.token) {
+        setStatisticsError("Sign in with a backend company account to load live statistics.");
+        setIsLoadingStatistics(false);
+        return;
+      }
+
+      try {
+        const result = await apiRequest("/jobs/company/dashboard-stats", {
+          token: companySession.token,
+        });
+        if (!active) return;
+        if (!result.success || !result.statistics) {
+          throw new Error(result.message || "Unable to load company statistics.");
+        }
+        setStatistics(result.statistics);
+        setStatisticsError("");
+      } catch (error) {
+        if (active) setStatisticsError(error.message);
+      } finally {
+        if (active) setIsLoadingStatistics(false);
+      }
+    }
+
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void loadCompanyStatistics();
+    };
+
+    void loadCompanyStatistics();
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    const refreshInterval = window.setInterval(() => {
+      if (document.visibilityState === "visible") void loadCompanyStatistics();
+    }, 60_000);
+
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+      window.clearInterval(refreshInterval);
+    };
+  }, [companySession.token, liveJobsRefreshSignal, statisticsRefreshSignal]);
 
   const closeMobileNav = () => {
     setIsMobileNavOpen(false);
@@ -208,6 +258,8 @@ function CompanyDashboard() {
   };
 
   const companyApplications = applications.filter((application) => visibleJobs.some((job) => job.id === application.jobId));
+  const statisticValue = (key) =>
+    statistics?.[key] ?? (isLoadingStatistics ? "..." : "—");
 
   return (
     <div className="dashboard company-dashboard">
@@ -264,11 +316,16 @@ function CompanyDashboard() {
         </header>
 
         <section className="dashboard-stats">
-          <div className="stat-card"><h3>Demo Jobs</h3><h2>{visibleJobs.length}</h2></div>
-          <div className="stat-card"><h3>Demo Applicants</h3><h2>{companyApplications.length}</h2></div>
-          <div className="stat-card"><h3>Demo Shortlisted</h3><h2>{companyApplications.filter((item) => item.status === "Shortlisted").length}</h2></div>
-          <div className="stat-card"><h3>Demo Submitted</h3><h2>{companyApplications.filter((item) => item.status === "Application Submitted").length}</h2></div>
+          <div className="stat-card"><h3>Jobs Posted</h3><h2>{statisticValue("jobsPosted")}</h2></div>
+          <div className="stat-card"><h3>Total Applicants</h3><h2>{statisticValue("totalApplicants")}</h2></div>
+          <div className="stat-card"><h3>Submitted Applications</h3><h2>{statisticValue("submittedApplications")}</h2></div>
+          <div className="stat-card"><h3>Shortlisted Applications</h3><h2>{statisticValue("shortlistedApplications")}</h2></div>
         </section>
+        {statisticsError && (
+          <p className="form-error" role="status">
+            Live dashboard statistics could not be refreshed: {statisticsError}
+          </p>
+        )}
 
         <section id="post-job" className="dashboard-panel">
           <h2>{editingId ? "Edit Demo Job Listing" : "Post a Live Job"}</h2>
@@ -302,7 +359,12 @@ function CompanyDashboard() {
           </form>
         </section>
 
-        <InterviewManagementPanel refreshSignal={liveJobsRefreshSignal} />
+        <InterviewManagementPanel
+          refreshSignal={liveJobsRefreshSignal}
+          onApplicationsChange={() =>
+            setStatisticsRefreshSignal((signal) => signal + 1)
+          }
+        />
 
         <section id="manage-jobs" className="dashboard-panel">
           <h2>Manage Demo Job Listings</h2>
