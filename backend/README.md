@@ -14,6 +14,27 @@ Atlas. URL-encode special characters in the password. Also allow your current
 IP address in the Atlas project's Network Access settings. Keep `backend/.env`
 private; do not commit database credentials.
 
+## Vercel deployment
+
+Set the Vercel project's **Root Directory** to `backend` and use the Express
+framework preset. Vercel serves the default Express export from `src/app.js`
+as a serverless function; no persistent listener or path rewrites are needed.
+The existing `npm run dev` and `npm start` scripts continue to use
+`src/server.js` for local development.
+
+Add these variables in Vercel's Environment Variables settings for each
+deployment environment; the ignored local `.env` file is not uploaded:
+
+- `MONGO_URI` (required; Atlas connection string)
+- `JWT_SECRET` (required)
+- `JWT_EXPIRES_IN` (required)
+- `FRONTEND_URL` (optional; allowed frontend origin)
+- `AI_ENABLED`, `AI_PROVIDER`, `GEMINI_API_KEY`, and `GEMINI_MODEL` (optional;
+  only if enabling an external interview-prep provider)
+
+Do not set `PORT` for Vercel. Local MongoDB development remains supported by
+setting `MONGO_URI` to a local connection string in the local environment.
+
 ## Interview Prep
 
 `POST /api/interview-prep/generate` requires a valid student Bearer token. It accepts a job title and/or description, experience level, a question count (10, 15, 20, or 30), and one or more categories (`technical`, `frequent`, `coding`, `scenario`, `hr`). Requests are limited to 10 per student per 15-minute window in each backend process.
