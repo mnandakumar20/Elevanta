@@ -1,8 +1,12 @@
 import mongoose from "mongoose";
 
 export async function connectDB() {
+  const mongoUri = process.env.MONGO_URI;
+  if (!mongoUri) {
+    throw new Error("MONGO_URI must be set to connect to MongoDB.");
+  }
+
   try {
-    const mongoUri = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/elevanta";
     await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 5000 });
   } catch {
     throw new Error("MongoDB connection failed.");

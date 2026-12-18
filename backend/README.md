@@ -1,5 +1,19 @@
 # Elevanta Backend
 
+## MongoDB Atlas
+
+The backend connects using `MONGO_URI` from `backend/.env`. Set it to the Atlas
+connection string for the `elevenat` database:
+
+```env
+MONGO_URI=mongodb+srv://<database-user>:<url-encoded-password>@cluster0.s4uqmby.mongodb.net/elevenat
+```
+
+Replace the placeholders with the database user and password configured in
+Atlas. URL-encode special characters in the password. Also allow your current
+IP address in the Atlas project's Network Access settings. Keep `backend/.env`
+private; do not commit database credentials.
+
 ## Interview Prep
 
 `POST /api/interview-prep/generate` requires a valid student Bearer token. It accepts a job title and/or description, experience level, a question count (10, 15, 20, or 30), and one or more categories (`technical`, `frequent`, `coding`, `scenario`, `hr`). Requests are limited to 10 per student per 15-minute window in each backend process.
